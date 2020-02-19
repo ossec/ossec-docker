@@ -1,6 +1,6 @@
 **Description**
 
-OSSEC HIDS Server v2.9.4
+OSSEC HIDS Server v3.6.0
 
 Based on Centos 7, this is the official OSSEC project docker container. Note: this can be easily adapted for RHEL 7 for FIPS-140-2 compliance. 
 
