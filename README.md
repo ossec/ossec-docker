@@ -1,33 +1,11 @@
 # OSSEC Docker
 
-Official Docker image for the [OSSEC](https://www.ossec.net/) HIDS **manager**
-(server). It runs OSSEC 4.5.0 on Rocky Linux 10 and installs the
-`ossec-hids-server` RPM from the [Atomicorp](https://www.atomicorp.com/)
-repository. It does **not** compile OSSEC from source.
+Docker image for the [OSSEC](https://www.ossec.net/) HIDS manager (server).
+Rocky Linux 10, OSSEC 4.5.0 from the [Atomicorp](https://www.atomicorp.com/)
+`ossec-hids-server` RPM.
 
-**Use this image when** you want a containerized OSSEC manager that receives
-agent events on UDP/1514, optional authd enrollment on TCP/1515, and stores
-config, keys, and logs on a Docker volume.
-
-**Do not use this image as** a drop-in OSSEC *agent*, a Wazuh substitute, or a
-source-build playground. For agents, install `ossec-hids-agent` on each host
-(or a separate agent image) and point them at this manager.
-
-| | |
-|---|---|
-| **Canonical repository** | https://github.com/ossec/ossec-docker |
-| **Published image** | [`atomicorp/ossec-docker`](https://hub.docker.com/r/atomicorp/ossec-docker) |
-| **OSSEC project** | https://www.ossec.net/ |
-| **OSSEC source** | https://github.com/ossec/ossec-hids |
-| **Docs** | https://www.ossec.net/docs/ |
-| **Current stack** | Rocky Linux 10, OSSEC HIDS 4.5.0 (RPM) |
-| **License** | Same as OSSEC HIDS (GPLv2); image packaging and scripts in this repo follow that project |
-
-[![GitHub release](https://img.shields.io/github/v/release/ossec/ossec-hids?label=OSSEC)](https://github.com/ossec/ossec-hids/releases)
-[![Docker Image](https://img.shields.io/docker/v/atomicorp/ossec-docker?label=Docker%20Hub&sort=semver)](https://hub.docker.com/r/atomicorp/ossec-docker)
-[![License](https://img.shields.io/badge/license-GPL--2.0-blue.svg)](https://github.com/ossec/ossec-hids)
-
----
+Image: [`atomicorp/ossec-docker`](https://hub.docker.com/r/atomicorp/ossec-docker)  
+Source: https://github.com/ossec/ossec-docker
 
 ## Quick start
 
@@ -42,60 +20,56 @@ docker run -d \
   atomicorp/ossec-docker
 ```
 
-Or with Compose:
+Or:
 
 ```bash
 docker compose up -d
 ```
-
-Check status:
 
 ```bash
 docker exec -it ossec-server /var/ossec/bin/ossec-control status
 docker exec -it ossec-server tail -f /var/ossec/logs/ossec.log
 ```
 
----
-
-## What you get
-
-- OSSEC HIDS **server/manager** from Atomicorp RPMs (not a from-source build)
-- Persistent data under `/var/ossec/data` (`etc`, `logs`, `stats`, `queue`)
-- Local Postfix for alert email
-- Auto-enrollment via `ossec-authd` on TCP/1515 (disable with
-  `AUTO_ENROLLMENT_ENABLED=false`)
-- Rules and decoders loaded from directories:
-  - `/var/ossec/etc/rules.d`
-  - `/var/ossec/etc/decoders.d`
-
-### Ports
-
 | Port | Protocol | Purpose |
 |------|----------|---------|
-| 1514 | UDP | Agent event channel (`ossec-remoted`, secure) |
+| 1514 | UDP | Agent events (`ossec-remoted`) |
 | 1515 | TCP | Agent enrollment (`ossec-authd`) |
 
-### Volume layout
+Persistent data lives on the volume at `/var/ossec/data` (`etc`, `logs`,
+`stats`, `queue`).
 
-| Path in container | Purpose |
-|-------------------|---------|
-| `/var/ossec/data/etc` | `ossec.conf`, keys, SSL certs, `rules.d`, `decoders.d` |
-| `/var/ossec/data/logs` | `ossec.log`, alerts, archives |
-| `/var/ossec/data/stats` | Analysisd statistics |
-| `/var/ossec/data/queue` | Runtime queues (`queue/diff` for FIM report_changes) |
+## Add agents
 
-`/var/ossec/etc`, `/var/ossec/logs`, `/var/ossec/stats`, and `/var/ossec/queue`
-are symlinks into that volume so OSSEC’s chroot layout keeps working.
+Point agents at the manager host on UDP/1514. Enrollment is on by default via
+authd (TCP/1515). Inside the container you can also manage keys manually:
 
----
+```bash
+docker exec -it ossec-server /var/ossec/bin/manage_agents
+```
 
-## Configuration
+Disable authd if you only want pre-shared keys:
 
-### Custom `ossec.conf`
+```bash
+docker run -d \
+  --name ossec-server \
+  -p 1514:1514/udp \
+  -e AUTO_ENROLLMENT_ENABLED=false \
+  -v ossec-data:/var/ossec/data \
+  atomicorp/ossec-docker
+```
 
-Mount onto the **data volume** path. The entrypoint merges any missing files
-from the image template (`rules.d`, `decoders.d`, `internal_options.conf`, …)
-and does not overwrite your config:
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `AUTO_ENROLLMENT_ENABLED` | `true` | Start `ossec-authd` on port 1515 |
+| `AUTHD_OPTIONS` | *(empty)* | Extra arguments for `ossec-authd` |
+
+## Custom configuration
+
+Mount `ossec.conf` onto the **data volume** path (not `/var/ossec/etc`, which
+is a symlink). The entrypoint fills in any missing files under `etc/`
+(`rules.d`, `decoders.d`, `internal_options.conf`, …) and leaves your config
+alone:
 
 ```bash
 docker run -d \
@@ -107,82 +81,67 @@ docker run -d \
   atomicorp/ossec-docker
 ```
 
-Do **not** mount over `/var/ossec/etc` itself; that path is a symlink into the
-volume.
-
 ### Rules and decoders
 
-The image seeds `etc/rules.d` and `etc/decoders.d` from the RPM ruleset. Files
-are numerically prefixed so they load in the same order as the package’s
-historical `<include>` list (a rule that references another must load after
-it). `9900-local_rules.xml` is last.
+The image ships the [ossec/ossec-rules](https://github.com/ossec/ossec-rules)
+community CRS bundle (`v4.0` by default) into:
 
-Add more `.xml` files under those directories on the volume and restart the
-container.
+- `/var/ossec/data/etc/rules.d`
+- `/var/ossec/data/etc/decoders.d`
+- `/var/ossec/data/etc/shared` (rootcheck / CIS lists)
 
-### Environment variables
+Drop site rules as extra `.xml` files under `rules.d` (use a `99-` prefix so
+they load after the CRS pack) and restart. Pin another rules release at build
+time with `--build-arg OSSEC_RULES_VERSION=v4.0`.
 
-| Variable | Default | Meaning |
-|----------|---------|---------|
-| `AUTO_ENROLLMENT_ENABLED` | `true` | Start `ossec-authd` on port 1515 |
-| `AUTHD_OPTIONS` | *(empty)* | Extra arguments passed to `ossec-authd` |
+## Day-to-day
 
-### Build arguments
+```bash
+docker stop ossec-server
+docker start ossec-server
+docker exec -it ossec-server bash
+```
+
+| Path | Contents |
+|------|----------|
+| `/var/ossec/data/etc` | `ossec.conf`, keys, SSL certs, `rules.d`, `decoders.d` |
+| `/var/ossec/data/logs` | `ossec.log`, alerts, archives |
+| `/var/ossec/data/stats` | Analysisd statistics |
+| `/var/ossec/data/queue` | Runtime queues (including FIM `queue/diff`) |
+
+Alert mail goes through a local Postfix in the container. Point
+`<smtp_server>` in `ossec.conf` at a real MTA if you need delivery outside
+the container.
+
+## Build
+
+```bash
+docker build \
+  --build-arg OSSEC_VERSION=4.5.0 \
+  --build-arg OSSEC_RULES_VERSION=v4.0 \
+  -t ossec-docker:local .
+```
 
 | Argument | Default | Meaning |
 |----------|---------|---------|
-| `OSSEC_VERSION` | `4.5.0` | `ossec-hids-server` RPM version to install |
-
-```bash
-docker build --build-arg OSSEC_VERSION=4.5.0 -t ossec-docker:local .
-```
-
----
-
-## Operations
-
-```bash
-# Stop / start
-docker stop ossec-server
-docker start ossec-server
-
-# Shell
-docker exec -it ossec-server bash
-
-# Manage agents (inside the container)
-/var/ossec/bin/manage_agents
-```
-
-Point OSSEC agents at the manager’s host IP (or published service name) on
-UDP/1514. Use authd on TCP/1515 or copy keys with `manage_agents`.
-
----
+| `OSSEC_VERSION` | `4.5.0` | `ossec-hids-server` RPM version |
+| `OSSEC_RULES_VERSION` | `v4.0` | [ossec-rules](https://github.com/ossec/ossec-rules) git tag |
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Fix |
-|---------|--------------|-----|
-| `Testing rules failed` / missing `decoder.xml` after mounting a config | Only `ossec.conf` was mounted; older images skipped seeding `etc/` | Use a current image; mount at `/var/ossec/data/etc/ossec.conf` |
-| `queue/diff` / `report_changes` errors | Diff store must be `root:ossec` mode `1770` | Current image repairs this on every start |
-| `ossec-authd: SSL Error` | Client/probe handshake, not volume layout | Check agent TLS/`agent-auth` usage |
-| No alert mail | Local Postfix only; no external relay by default | Point `<smtp_server>` at a real MTA or disable mail |
+| Symptom | Fix |
+|---------|-----|
+| Missing `decoder.xml` / rules fail after mounting a config | Mount at `/var/ossec/data/etc/ossec.conf`; use a current image so `etc/` is seeded |
+| `queue/diff` / `report_changes` errors | Current image resets `queue/diff` to `root:ossec` mode `1770` on start |
+| `ossec-authd: SSL Error` | Usually a client/probe handshake issue; check `agent-auth` usage |
+| No alert mail | Configure an external `<smtp_server>` or disable mail notifications |
 
-Machine-oriented index for assistants: [`llms.txt`](./llms.txt).
+## Links
 
----
+- [OSSEC documentation](https://www.ossec.net/docs/)
+- [ossec/ossec-hids](https://github.com/ossec/ossec-hids)
+- [Atomicorp](https://www.atomicorp.com/) — RPM repository and commercial support
+- [`llms.txt`](./llms.txt) — short machine-oriented index
 
-## Related projects
-
-- [ossec/ossec-hids](https://github.com/ossec/ossec-hids) — OSSEC HIDS source and releases
-- [OSSEC documentation](https://www.ossec.net/docs/) — install, agents, rules, API
-- [Atomicorp](https://www.atomicorp.com/) — RPM repository and commercial OSSEC support / Atomic OSSEC
-- [xetus-oss/docker-ossec-server](https://github.com/xetus-oss/docker-ossec-server) — earlier community Docker work this project builds on
-
-Thanks to Dan Parriott and the Xetus OSS authors for the original container design.
-
----
-
-## Support
-
-- Community / open source: [OSSEC](https://www.ossec.net/), [GitHub Issues](https://github.com/ossec/ossec-docker/issues)
-- Commercial OSSEC support and threat intelligence: [Atomicorp](https://www.atomicorp.com/) / support@atomicorp.com
+Thanks to Dan Parriott and [Xetus OSS](https://github.com/xetus-oss/docker-ossec-server)
+for the original container design.

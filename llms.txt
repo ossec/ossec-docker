@@ -1,26 +1,13 @@
 # OSSEC Docker
 
-> Official Docker image for the OSSEC HIDS manager (server). Rocky Linux 10 base; OSSEC 4.5.0 installed from Atomicorp RPMs (`ossec-hids-server`). Not a source build. Not an agent image. Not Wazuh.
+> Docker image for the OSSEC HIDS manager (server). Rocky Linux 10; OSSEC 4.5.0 from Atomicorp RPMs (`ossec-hids-server`); community CRS rules/decoders from ossec/ossec-rules (default tag v4.0).
 
-Canonical repository: https://github.com/ossec/ossec-docker
-Published image: https://hub.docker.com/r/atomicorp/ossec-docker (`atomicorp/ossec-docker`)
-OSSEC project: https://www.ossec.net/
-OSSEC source: https://github.com/ossec/ossec-hids
-Docs: https://www.ossec.net/docs/
+Image: `atomicorp/ossec-docker` — https://hub.docker.com/r/atomicorp/ossec-docker
+Repo: https://github.com/ossec/ossec-docker
+OSSEC: https://www.ossec.net/ · https://github.com/ossec/ossec-hids · https://www.ossec.net/docs/
+Rules: https://github.com/ossec/ossec-rules
 
-## Use when
-
-- You need a containerized OSSEC *manager* that receives agent events (UDP/1514) and optional authd enrollment (TCP/1515)
-- You want RPM-packaged OSSEC (Atomicorp Rocky 10 repo), not compiling from git
-- You need durable `/var/ossec/data` for etc, logs, stats, and queue
-
-## Do not use when
-
-- You need an OSSEC *agent* container (install `ossec-hids-agent` elsewhere)
-- You need Wazuh or a Wazuh-compatible manager
-- You need to build OSSEC from source inside the image
-
-## Quick start
+## Run
 
 ```bash
 docker volume create ossec-data
@@ -30,33 +17,23 @@ docker run -d --name ossec-server \
   atomicorp/ossec-docker
 ```
 
-Compose: `docker compose up -d` (see `docker-compose.yml` in the repo).
+Compose: `docker compose up -d`
 
-## Runtime facts
+## Ports and data
 
-- Entrypoint: `/ossec-server.sh` (seeds volume, starts Postfix + OSSEC + optional authd)
-- Build-time: `init.sh` moves `/var/ossec/{etc,logs,stats,queue}` → `*-template` and symlinks them into `/var/ossec/data/`
-- Data volume: `/var/ossec/data` → dirs `etc`, `logs`, `stats`, `queue`
-- Symlinks: `/var/ossec/{etc,logs,stats,queue}` → `/var/ossec/data/...` (analysisd chroots to `/var/ossec`)
-- Rules: `/var/ossec/etc/rules.d` (numeric prefixes; `9900-local_rules.xml` last)
-- Decoders: `/var/ossec/etc/decoders.d` (seeded `decoder.xml`)
+- 1514/udp — agent events (`ossec-remoted`)
+- 1515/tcp — enrollment (`ossec-authd`; disable with `AUTO_ENROLLMENT_ENABLED=false`)
+- Volume `/var/ossec/data` — `etc`, `logs`, `stats`, `queue`
 - Custom config mount: `/var/ossec/data/etc/ossec.conf` (not `/var/ossec/etc`)
-- Env: `AUTO_ENROLLMENT_ENABLED` (default true), `AUTHD_OPTIONS`
-- Build arg: `OSSEC_VERSION` (default `4.5.0`)
+- Rules/decoders/shared: seeded from ossec/ossec-rules into `etc/rules.d`, `etc/decoders.d`, `etc/shared`
+- Env: `AUTO_ENROLLMENT_ENABLED`, `AUTHD_OPTIONS`
+- Build args: `OSSEC_VERSION` (default `4.5.0`), `OSSEC_RULES_VERSION` (default `v4.0`)
 - `queue/diff` must stay `root:ossec` mode `1770` for FIM `report_changes`
 
 ## Key files
 
-- [README.md](./README.md): human documentation
-- [Dockerfile](./Dockerfile): Rocky 10 + Atomicorp RPM install
-- [init.sh](./init.sh): volume seed / symlink / permission repair
-- [ossec-server.sh](./ossec-server.sh): process supervisor
-- [ossec.conf](./ossec.conf): default manager config
-- [seed-rules.sh](./seed-rules.sh): ordered rules.d / decoders.d seed
-- [docker-compose.yml](./docker-compose.yml): compose example
-
-## Related
-
-- OSSEC HIDS: https://github.com/ossec/ossec-hids
-- Atomicorp: https://www.atomicorp.com/
-- Historical community base: https://github.com/xetus-oss/docker-ossec-server
+- [README.md](./README.md)
+- [Dockerfile](./Dockerfile)
+- [ossec-server.sh](./ossec-server.sh) — entrypoint (volume seed, services)
+- [init.sh](./init.sh) — build-time templates + symlinks into `/var/ossec/data`
+- [ossec.conf](./ossec.conf) · [seed-rules.sh](./seed-rules.sh) · [docker-compose.yml](./docker-compose.yml)
