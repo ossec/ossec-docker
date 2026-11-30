@@ -1,9 +1,12 @@
 FROM rockylinux:10
 
 LABEL org.opencontainers.image.title="OSSEC HIDS Server" \
-      org.opencontainers.image.description="OSSEC HIDS manager, installed from the Atomicorp RPMs" \
+      org.opencontainers.image.description="Official OSSEC HIDS manager (server) image: Rocky Linux 10, Atomicorp RPM install, agent UDP/1514 and authd TCP/1515" \
+      org.opencontainers.image.url="https://hub.docker.com/r/atomicorp/ossec-docker" \
+      org.opencontainers.image.documentation="https://github.com/ossec/ossec-docker/blob/master/README.md" \
       org.opencontainers.image.source="https://github.com/ossec/ossec-docker" \
       org.opencontainers.image.vendor="OSSEC" \
+      org.opencontainers.image.licenses="GPL-2.0-only" \
       maintainer="Support <support@atomicorp.com>"
 
 ARG OSSEC_VERSION=4.5.0

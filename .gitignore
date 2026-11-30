@@ -1,0 +1,17 @@
+# Editor / swap
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Local env / secrets
+.env
+.env.*
+!.env.example
+
+# Build / local artifacts
+*.tar
+*.tar.gz
+*.rpm
+.idea/
+.vscode/

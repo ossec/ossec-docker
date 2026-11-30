@@ -1,0 +1,19 @@
+services:
+  ossec-server:
+    image: atomicorp/ossec-docker:latest
+    # build: .
+    container_name: ossec-server
+    ports:
+      - "1514:1514/udp"
+      - "1515:1515/tcp"
+    volumes:
+      - ossec-data:/var/ossec/data
+      # Optional: custom manager config (merge-seeds etc/ on first use)
+      # - ./ossec.conf:/var/ossec/data/etc/ossec.conf:ro
+    environment:
+      AUTO_ENROLLMENT_ENABLED: "true"
+      # AUTHD_OPTIONS: ""
+    restart: unless-stopped
+
+volumes:
+  ossec-data:
