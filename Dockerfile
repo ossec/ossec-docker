@@ -1,41 +1,55 @@
-FROM centos:7
-MAINTAINER Support <support@atomicorp.com>
+FROM rockylinux:10
 
+LABEL org.opencontainers.image.title="OSSEC HIDS Server" \
+      org.opencontainers.image.description="OSSEC HIDS manager, installed from the Atomicorp RPMs" \
+      org.opencontainers.image.source="https://github.com/ossec/ossec-docker" \
+      org.opencontainers.image.vendor="OSSEC" \
+      maintainer="Support <support@atomicorp.com>"
 
-ADD default_agent /var/ossec/default_agent
-# copy base config
-ADD ossec.conf /var/ossec/etc/
-# Initialize the data volume configuration
-ADD data_dirs.env /data_dirs.env
-ADD init.sh /init.sh
+ARG OSSEC_VERSION=4.5.0
 
+COPY ossec.conf /usr/local/share/ossec-docker/ossec.conf
+COPY default_agent /usr/local/share/ossec-docker/default_agent
+COPY data_dirs.env /data_dirs.env
+COPY init.sh /init.sh
+COPY ossec-server.sh /ossec-server.sh
+COPY seed-rules.sh /seed-rules.sh
 
+RUN dnf -y upgrade && \
+    dnf -y install curl postfix procps-ng && \
+    systemd-tmpfiles --create /usr/lib/tmpfiles.d/postfix.conf && \
+    curl -fsSL -o /tmp/atomic-release.rpm \
+        https://updates.atomicorp.com/channels/atomic/rocky/10/x86_64/RPMS/atomic-release-latest.noarch.rpm && \
+    rpm --import https://www.atomicorp.com/RPM-GPG-KEY.atomicorp.2026.txt && \
+    dnf -y install /tmp/atomic-release.rpm && \
+    rm -f /tmp/atomic-release.rpm && \
+    dnf -y install "ossec-hids-server-${OSSEC_VERSION}" && \
+    dnf clean all && \
+    install -m 0640 -o root -g ossec /usr/local/share/ossec-docker/ossec.conf /var/ossec/etc/ossec.conf && \
+    install -m 0640 -o root -g ossec /usr/local/share/ossec-docker/default_agent /var/ossec/default_agent && \
+    mkdir -p /var/ossec/stats/weekly-average \
+             /var/ossec/stats/hourly-average \
+             /var/ossec/stats/totals \
+             /var/ossec/logs/archives \
+             /var/ossec/logs/alerts \
+             /var/ossec/logs/firewall \
+             /var/ossec/queue/diff/local && \
+    touch /var/ossec/logs/archives/archives.log \
+          /var/ossec/logs/alerts/alerts.log \
+          /var/ossec/logs/alerts/alerts.json \
+          /var/ossec/logs/firewall/firewall.log && \
+    chown -R ossec:ossec /var/ossec/stats /var/ossec/logs && \
+    chown root:ossec /var/ossec/queue /var/ossec/queue/diff /var/ossec/queue/diff/local && \
+    chmod 1770 /var/ossec/queue/diff && \
+    chmod 750 /var/ossec/queue /var/ossec/queue/diff/local && \
+    chmod 755 /ossec-server.sh /init.sh /seed-rules.sh && \
+    /seed-rules.sh && \
+    rm -f /seed-rules.sh && \
+    /init.sh && \
+    rm -f /init.sh
 
-#
-# Add the bootstrap script
-#
-ADD ossec-server.sh /ossec-server.sh
-
-RUN \
-	yum -y update && \
-	yum -y install wget useradd postfix && \
-	yum clean all && \
-	cd /root; NON_INT=1 wget -q -O - https://updates.atomicorp.com/installers/atomic |sh && \
-	yum -y install ossec-hids-server && \
-	chmod 755 /ossec-server.sh && \
-	chmod 755 /init.sh && \
-  	sync && /init.sh &&\
-  	sync && rm /init.sh
-
-#
-# Specify the data volume 
-#
 VOLUME ["/var/ossec/data"]
 
-# Expose ports for sharing
 EXPOSE 1514/udp 1515/tcp
 
-#
-# Define default command.
-#
 ENTRYPOINT ["/ossec-server.sh"]
