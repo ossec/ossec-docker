@@ -9,7 +9,7 @@ LABEL org.opencontainers.image.title="OSSEC HIDS Server" \
       org.opencontainers.image.licenses="GPL-2.0-only" \
       maintainer="Support <support@atomicorp.com>"
 
-ARG OSSEC_VERSION=4.5.0
+ARG OSSEC_VERSION=4.5.1
 ARG OSSEC_RULES_VERSION=v4.0
 
 COPY ossec.conf /usr/local/share/ossec-docker/ossec.conf

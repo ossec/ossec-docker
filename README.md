@@ -1,7 +1,7 @@
 # OSSEC Docker
 
 Docker image for the [OSSEC](https://www.ossec.net/) HIDS manager (server).
-Rocky Linux 10, OSSEC 4.5.0 from the [Atomicorp](https://www.atomicorp.com/)
+Rocky Linux 10, OSSEC 4.5.1 from the [Atomicorp](https://www.atomicorp.com/)
 `ossec-hids-server` RPM.
 
 Image: [`atomicorp/ossec-docker`](https://hub.docker.com/r/atomicorp/ossec-docker)  
@@ -117,14 +117,14 @@ the container.
 
 ```bash
 docker build \
-  --build-arg OSSEC_VERSION=4.5.0 \
+  --build-arg OSSEC_VERSION=4.5.1 \
   --build-arg OSSEC_RULES_VERSION=v4.0 \
   -t ossec-docker:local .
 ```
 
 | Argument | Default | Meaning |
 |----------|---------|---------|
-| `OSSEC_VERSION` | `4.5.0` | `ossec-hids-server` RPM version |
+| `OSSEC_VERSION` | `4.5.1` | `ossec-hids-server` RPM version |
 | `OSSEC_RULES_VERSION` | `v4.0` | [ossec-rules](https://github.com/ossec/ossec-rules) git tag |
 
 ## Troubleshooting

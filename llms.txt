@@ -1,6 +1,6 @@
 # OSSEC Docker
 
-> Docker image for the OSSEC HIDS manager (server). Rocky Linux 10; OSSEC 4.5.0 from Atomicorp RPMs (`ossec-hids-server`); community CRS rules/decoders from ossec/ossec-rules (default tag v4.0).
+> Docker image for the OSSEC HIDS manager (server). Rocky Linux 10; OSSEC 4.5.1 from Atomicorp RPMs (`ossec-hids-server`); community CRS rules/decoders from ossec/ossec-rules (default tag v4.0).
 
 Image: `atomicorp/ossec-docker` — https://hub.docker.com/r/atomicorp/ossec-docker
 Repo: https://github.com/ossec/ossec-docker
@@ -27,7 +27,7 @@ Compose: `docker compose up -d`
 - Custom config mount: `/var/ossec/data/etc/ossec.conf` (not `/var/ossec/etc`)
 - Rules/decoders/shared: seeded from ossec/ossec-rules into `etc/rules.d`, `etc/decoders.d`, `etc/shared`
 - Env: `AUTO_ENROLLMENT_ENABLED`, `AUTHD_OPTIONS`
-- Build args: `OSSEC_VERSION` (default `4.5.0`), `OSSEC_RULES_VERSION` (default `v4.0`)
+- Build args: `OSSEC_VERSION` (default `4.5.1`), `OSSEC_RULES_VERSION` (default `v4.0`)
 - `queue/diff` must stay `root:ossec` mode `1770` for FIM `report_changes`
 
 ## Key files
